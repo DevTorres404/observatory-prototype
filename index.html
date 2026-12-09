@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observatorio Multicriterio de Agentes de IA en Desarrollo de Software — Prototipo Navegable</title>
+  <style>
+    :root {
+      --navy: #1b365d;
+      --slate: #334e68;
+      --border: #cbd5e1;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --valid-bg: #dcfce7;
+      --valid-fg: #166534;
+      --partial-bg: #fef9c3;
+      --partial-fg: #854d0e;
+      --fail-bg: #fee2e2;
+      --fail-fg: #991b1b;
+      --na-bg: #e2e8f0;
+      --na-fg: #334155;
+      --accent: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 1rem 1.5rem;
+      border-bottom: 4px solid #3b82f6;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+    header p { margin: 0.25rem 0 0; font-size: 0.85rem; opacity: 0.9; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; }
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.75rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+    .toolbar label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--slate); text-transform: uppercase; margin-bottom: 0.25rem; }
+    .toolbar select {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: #fff;
+    }
+    .banner {
+      background: #eff6ff;
+      border-left: 4px solid var(--accent);
+      padding: 0.7rem 0.95rem;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      margin-bottom: 0.9rem;
+      color: #1e3a8a;
+    }
+    .banner.warn {
+      background: #fff7ed;
+      border-left-color: #ea580c;
+      color: #7c2d12;
+    }
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0.4rem;
+    }
+    nav.tabs button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--slate);
+      padding: 0.5rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    nav.tabs button.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 { margin: 0 0 0.35rem; font-size: 1.02rem; color: var(--navy); }
+    .card p.sub { margin: 0 0 0.8rem; font-size: 0.83rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.6rem; text-align: left; }
+    th { background: #e2e8f0; color: var(--navy); font-weight: 700; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .b-valid { background: var(--valid-bg); color: var(--valid-fg); }
+    .b-partial { background: var(--partial-bg); color: var(--partial-fg); }
+    .b-fail { background: var(--fail-bg); color: var(--fail-fg); }
+    .b-na { background: var(--na-bg); color: var(--na-fg); }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
+    .mono { font-family: Consolas, monospace; font-size: 0.79rem; }
+    .hidden { display: none; }
+    footer { font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Observatorio Multicriterio de Agentes de IA en Desarrollo de Software</h1>
+    <p>Prototipo navegable (DSRM Fase 4 / Anexo I) — Datos precalculados por motor Python (cero fórmulas en cliente)</p>
+  </header>
+
+  <div class="container">
+    <div class="toolbar">
+      <div>
+        <label for="windowSelect">Instantánea / Periodo histórico (UTC)</label>
+        <select id="windowSelect">
+          <option value="frozen">Congelado científico: 2025-06-01 a 2026-03-31 (10 meses)</option>
+          <option value="prelaunch">Exploratorio pre-lanzamiento: 2025-03-01 a 2025-04-30</option>
+          <option value="trends_down">Simulación: falla de consulta en Google Trends</option>
+        </select>
+      </div>
+      <div>
+        <label for="scenarioSelect">Escenario analítico de ponderación</label>
+        <select id="scenarioSelect">
+          <option value="technical_base">Base técnica (0,60 técnica / 0,20 búsqueda / 0,20 comunidad)</option>
+          <option value="balanced">Equilibrada (1/3 técnica / 1/3 búsqueda / 1/3 comunidad)</option>
+          <option value="no_google_trends">Sensibilidad: sin Google Trends (0,75 técnica / 0,25 comunidad)</option>
+        </select>
+      </div>
+      <div>
+        <label>Metadatos de instantánea</label>
+        <div class="mono" style="padding-top:0.35rem;">
+          snapshot: <strong>frozen_v1_202506_202603</strong><br/>
+          piloto: <strong>pilot_20261127T204852Z</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="banner">
+      <strong>Límite metodológico obligatorio:</strong> Los coeficientes TOPSIS (<em>C</em>) describen la posición relativa de intensidad de señal pública bajo el periodo y los pesos seleccionados; <strong>no miden capacidad técnica universal, calidad del código ni productividad</strong>. En <em>GitHub Copilot</em>, las señales de Trends y Hacker News incluyen menciones al producto general de autocompletado IDE.
+    </div>
+    <div id="statusAlert" class="banner warn hidden"></div>
+
+    <nav class="tabs" role="tablist">
+      <button class="active" data-tab="p1">P1. Panel Comparativo y Cobertura</button>
+      <button data-tab="p2">P2. Matrices TOPSIS y Sensibilidad</button>
+      <button data-tab="p3">P3. Trazabilidad y Procedencia SHA-256</button>
+      <button data-tab="p4">P4. Fuente No Disponible y Piloto (6 Candidatos)</button>
+    </nav>
+
+    <!-- PANTALLA P1 -->
+    <section id="tab-p1">
+      <div class="card">
+        <h2>P1 — Perfil observable por dimensión y taxonomía de cinco estados de cobertura</h2>
+        <p class="sub">Muestra valores originales, transformación logarítmica ln(1 + x) en conteos y estado explícito sin imputar ceros ante faltantes.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Agente</th>
+              <th class="num">D1: I1 PRs distintos (raw / ln)</th>
+              <th class="num">D1: I2 Repos distintos (raw / ln)</th>
+              <th class="num">D2: I3 Media Google Trends</th>
+              <th class="num">D3: I4 Stories HN (raw / ln)</th>
+              <th>Estado de cobertura</th>
+            </tr>
+          </thead>
+          <tbody id="p1Body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Resultado resumido del escenario activo (precalculado en capa Gold)</h2>
+        <p class="sub" id="p1ScenarioSubtitle"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>Posición</th>
+              <th>Agente</th>
+              <th class="num">Distancia ideal D⁺</th>
+              <th class="num">Distancia anti-ideal D⁻</th>
+              <th class="num">Coeficiente de cercanía C</th>
+              <th>Empate</th>
+            </tr>
+          </thead>
+          <tbody id="p1RankBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANTALLA P2 -->
+    <section id="tab-p2" class="hidden">
+      <div class="card">
+        <h2>P2 — Matrices intermedias auditables del cálculo TOPSIS</h2>
+        <p class="sub">Valores servidos por FastAPI con precisión IEEE-754 verificada contra casos de referencia (tolerancia ≤ 10⁻⁸).</p>
+        <div id="p2Matrices"></div>
+      </div>
+
+      <div class="card">
+        <h2>Contraste de sensibilidad entre configuraciones y omisión controlada de fuente</h2>
+        <p class="sub">Al omitir Google Trends (0,75 / 0,25), OpenAI Codex y GitHub Copilot invierten las posiciones 2 y 3 (Spearman ρ = 0,50).</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Agente</th>
+              <th class="num">Base técnica (C / Pos.)</th>
+              <th class="num">Equilibrada (C / Pos.)</th>
+              <th class="num">ΔC (Equil. − Base)</th>
+              <th class="num">Sin Google Trends (C / Pos.)</th>
+              <th class="num">Cambio de posición (Sin Trends)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Claude Code</strong></td>
+              <td class="num">0,91651396 (#1)</td>
+              <td class="num">0,97053116 (#1)</td>
+              <td class="num">+0,05401720</td>
+              <td class="num">0,79995691 (#1)</td>
+              <td class="num">0 (estable #1)</td>
+            </tr>
+            <tr>
+              <td><strong>GitHub Copilot</strong></td>
+              <td class="num">0,24854604 (#2)</td>
+              <td class="num">0,24431804 (#2)</td>
+              <td class="num">−0,00422800</td>
+              <td class="num">0,14288668 (#3)</td>
+              <td class="num" style="color:#991b1b;font-weight:700;">−1 (baja #2 → #3)</td>
+            </tr>
+            <tr>
+              <td><strong>OpenAI Codex</strong></td>
+              <td class="num">0,08348604 (#3)</td>
+              <td class="num">0,02946884 (#3)</td>
+              <td class="num">−0,05401720</td>
+              <td class="num">0,20004309 (#2)</td>
+              <td class="num" style="color:#166534;font-weight:700;">+1 (sube #3 → #2)</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="mono" style="margin-top:0.6rem;">Correlación de Spearman ρ (Base técnica vs. Equilibrada) = <strong>1,0000</strong> | ρ (Base técnica vs. Sin Google Trends) = <strong>0,5000</strong></p>
+      </div>
+    </section>
+
+    <!-- PANTALLA P3 -->
+    <section id="tab-p3" class="hidden">
+      <div class="card">
+        <h2>P3 — Trazabilidad Medallion (Bronze → Silver → Gold) y huellas SHA-256</h2>
+        <p class="sub">Permite verificar de qué archivo conservado, versión de código y parámetros proviene cada indicador publicado.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Fuente / Capa</th>
+              <th>Artefacto conservado en Bronze</th>
+              <th>Registros</th>
+              <th>Huella criptográfica SHA-256 (verificada)</th>
+              <th>Control de calidad Silver</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>AIDev v5 (HF commit <span class="mono">b8dc67df</span>)</td>
+              <td class="mono">all_pull_request.parquet (LFS)</td>
+              <td class="num">7.685.281</td>
+              <td class="mono">135f06b55ae010023557f051f35be815...a6fb08e7</td>
+              <td>0 IDs duplicados, 0 fechas nulas, poda de 7 columnas</td>
+            </tr>
+            <tr>
+              <td>GitHub REST Search API</td>
+              <td class="mono">github_pilot_summary.json</td>
+              <td class="num">1.600 (muestra)</td>
+              <td class="mono">dafbe17320f97a03721b2c75e5311500...4db13ff12</td>
+              <td>Deduplicación por (repo, número): 80,0 %–94,0 % solape</td>
+            </tr>
+            <tr>
+              <td>Google Trends (escala común)</td>
+              <td class="mono">trio_joint_live_response.json</td>
+              <td class="num">44 semanas</td>
+              <td class="mono">6aab3566898d783b81d5987f286c4225...ca0d498eb</td>
+              <td>Cobertura 304/304 días (100 % ≥ 90 %), &lt;1 conservado</td>
+            </tr>
+            <tr>
+              <td>Hacker News (Algolia + API)</td>
+              <td class="mono">hn_pilot_summary.json</td>
+              <td class="num">4.616 hits trío</td>
+              <td class="mono">396fe9e5dbebd864b22c368e7dceb53d...7305ae7f6</td>
+              <td>Bisección recursiva &lt;1000 hits; 15/15 verificados API HN</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANTALLA P4 -->
+    <section id="tab-p4" class="hidden">
+      <div class="card">
+        <h2>P4 — Archivo empírico del piloto preliminar sobre los 6 candidatos iniciales</h2>
+        <p class="sub">Evidencia empírica (run_id: pilot_20261127T204852Z) que fundamenta la selección del trío principal y la exclusión de Cursor, Google Jules y Devin.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Candidato</th>
+              <th>Trío</th>
+              <th>AIDev v5 (PRs / Repos)</th>
+              <th>Google Trends (Media / Semanas &lt;1)</th>
+              <th>Hacker News (Aceptadas / FP% / Meses)</th>
+              <th>Dictamen de factibilidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Claude Code</strong></td>
+              <td>Sí</td>
+              <td>1.559.752 / 172.873 (10/10m)</td>
+              <td>24,43 (0/44 &lt;1)</td>
+              <td>2.714 / 34,5 % / 10/10m</td>
+              <td><span class="badge b-valid">Seleccionado (dato válido 4/4)</span></td>
+            </tr>
+            <tr>
+              <td><strong>OpenAI Codex</strong></td>
+              <td>Sí</td>
+              <td>3.781.546 / 349.819 (10/10m)</td>
+              <td>4,75 (7/44 &lt;1)</td>
+              <td>132 / 44,8 % / 10/10m</td>
+              <td><span class="badge b-valid">Seleccionado (dato válido 4/4)</span></td>
+            </tr>
+            <tr>
+              <td><strong>GitHub Copilot</strong></td>
+              <td>Sí</td>
+              <td>1.576.608 / 347.259 (10/10m)</td>
+              <td>10,01 (0/44 &lt;1)</td>
+              <td>135 / 41,6 % / 10/10m</td>
+              <td><span class="badge b-valid">Seleccionado (con nota de modalidad)</span></td>
+            </tr>
+            <tr>
+              <td><strong>Cursor</strong></td>
+              <td>No</td>
+              <td>317.318 / 81.849 (10/10m)</td>
+              <td>5,83 ("Cursor" infla 5,5× a 32,22)</td>
+              <td>173 / <strong>90,3 % FP</strong> / 10/10m</td>
+              <td><span class="badge b-partial">Excluido: ambigüedad léxica severa</span></td>
+            </tr>
+            <tr>
+              <td><strong>Google Jules</strong></td>
+              <td>No</td>
+              <td>296.381 / 41.117 (cae 18× feb-26)</td>
+              <td>0,58 (<strong>37/44 semanas &lt;1</strong>)</td>
+              <td><strong>9 stories</strong> / 30,8 % / <strong>3/10m</strong></td>
+              <td><span class="badge b-partial">Excluido: cobertura parcial HN/Trends</span></td>
+            </tr>
+            <tr>
+              <td><strong>Devin</strong></td>
+              <td>No</td>
+              <td>57.595 / 7.684 (10/10m)</td>
+              <td>0,60 ("Devin" infla 17,6×; <strong>35/44 &lt;1</strong>)</td>
+              <td><strong>19 stories</strong> / 13,6 % / <strong>7/10m</strong></td>
+              <td><span class="badge b-partial">Excluido: homonimia y baja cobertura</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      UPSE — Carrera de Software — Trabajo de Integración Curricular — Damian Jesús Torres Cadena
+    </footer>
+  </div>
+
+  <script>
+    // Pre-computed Gold fixtures from verified Python TOPSIS engine (ZERO client-side math)
+    const FIXTURES = {
+      frozen: {
+        alert: null,
+        indicators: [
+          { agent: "Claude Code", i1: "1.559.752 / 14,2600", i2: "172.873 / 12,0603", i3: "24,4276 (100 %)", i4: "2.714 / 7,9065", state: "dato válido", cls: "b-valid" },
+          { agent: "OpenAI Codex", i1: "3.781.546 / 15,1456", i2: "349.819 / 12,7652", i3: "4,7549 (100 %)", i4: "132 / 4,8903", state: "dato válido", cls: "b-valid" },
+          { agent: "GitHub Copilot", i1: "1.576.608 / 14,2708", i2: "347.259 / 12,7578", i3: "10,0132 (100 %)", i4: "135 / 4,9127", state: "dato válido", cls: "b-valid" }
+        ],
+        scenarios: {
+          technical_base: {
+            subtitle: "Escenario activo: Base técnica — Pesos por indicador: I1=0,30 | I2=0,30 | I3=0,20 | I4=0,20",
+            IDEAL_POS: ["0,18011329", "0,17642590", "0,18212560", "0,15038745"],
+            IDEAL_NEG: ["0,16958159", "0,16668417", "0,03545125", "0,09301749"],
+            rows: [
+              { rank: "#1", agent: "Claude Code", dp: "0,01434635", dn: "0,15749500", c: "0,91651396", tie: "No", v: ["0,16958159", "0,16668417", "0,18212560", "0,15038745"] },
+              { rank: "#2", agent: "GitHub Copilot", dp: "0,12206899", dn: "0,04037475", c: "0,24854604", tie: "No", v: ["0,16970942", "0,17632438", "0,07465572", "0,09344176"] },
+              { rank: "#3", agent: "OpenAI Codex", dp: "0,15749500", dn: "0,01434635", c: "0,08348604", tie: "No", v: ["0,18011329", "0,17642590", "0,03545125", "0,09301749"] }
+            ]
+          },
+          balanced: {
+            subtitle: "Escenario activo: Equilibrada — Pesos por indicador: I1=1/6 | I2=1/6 | I3=1/3 | I4=1/3",
+            IDEAL_POS: ["0,10006294", "0,09801439", "0,30354266", "0,25064575"],
+            IDEAL_NEG: ["0,09421200", "0,09260232", "0,05908542", "0,15502914"],
+            rows: [
+              { rank: "#1", agent: "Claude Code", dp: "0,00797020", dn: "0,26249167", c: "0,97053116", tie: "No", v: ["0,09421200", "0,09260232", "0,30354266", "0,25064575"] },
+              { rank: "#2", agent: "GitHub Copilot", dp: "0,20279036", dn: "0,06556375", c: "0,24431804", tie: "No", v: ["0,09428301", "0,09795799", "0,12442620", "0,15573626"] },
+              { rank: "#3", agent: "OpenAI Codex", dp: "0,26249167", dn: "0,00797020", c: "0,02946884", tie: "No", v: ["0,10006294", "0,09801439", "0,05908542", "0,15502914"] }
+            ]
+          },
+          no_google_trends: {
+            subtitle: "Comparación reducida (2 dimensiones): Sin Google Trends — Pesos renormalizados: I1=0,375 | I2=0,375 | I4=0,250",
+            IDEAL_POS: ["0,22514161", "0,22053237", "— (omitido)", "0,18798432"],
+            IDEAL_NEG: ["0,21197699", "0,20835522", "— (omitido)", "0,11627186"],
+            rows: [
+              { rank: "#1", agent: "Claude Code", dp: "0,01793294", dn: "0,07171246", c: "0,79995691", tie: "No", v: ["0,21197699", "0,20835522", "—", "0,18798432"] },
+              { rank: "#2", agent: "OpenAI Codex", dp: "0,07171246", dn: "0,01793294", c: "0,20004309", tie: "No", v: ["0,22514161", "0,22053237", "—", "0,11627186"] },
+              { rank: "#3", agent: "GitHub Copilot", dp: "0,07236046", dn: "0,01206299", c: "0,14288668", tie: "No", v: ["0,21213677", "0,22040548", "—", "0,11680219"] }
+            ]
+          }
+        }
+      },
+      prelaunch: {
+        alert: "Restricción de comparabilidad detectada: En 2025-03-01..2025-04-30, OpenAI Codex tiene estado 'dato no disponible' (lanzamiento público registrado el 2025-05-16). El sistema NO reemplaza por cero ni fuerza una matriz de 3 agentes: la comparación global de 3 alternativas queda suspendida y se acota únicamente a los 2 agentes comparables.",
+        indicators: [
+          { agent: "Claude Code", i1: "7.348 / 8,9023", i2: "1.165 / 7,0613", i3: "3,1200 (100 %)", i4: "41 / 3,7377", state: "dato válido", cls: "b-valid" },
+          { agent: "OpenAI Codex", i1: "N/D (pre-lanzamiento)", i2: "N/D (pre-lanzamiento)", i3: "N/D (pre-lanzamiento)", i4: "N/D (pre-lanzamiento)", state: "dato no disponible", cls: "b-na" },
+          { agent: "GitHub Copilot", i1: "5.316 / 8,5787", i2: "712 / 6,5695", i3: "8,9400 (100 %)", i4: "18 / 2,9444", state: "dato válido", cls: "b-valid" }
+        ],
+        scenarios: null
+      },
+      trends_down: {
+        alert: "Fuente no disponible (Caso demostrativo 4): Google Trends presenta estado 'consulta fallida' en este lote simulado. Conforme a la metodología, se suspende la puntuación integrada de 3 dimensiones (prohibido imputar ceros). Puede consultarse el perfil descriptivo o elegir explícitamente el escenario reducido 'Sin Google Trends (0,75 / 0,25)'.",
+        indicators: [
+          { agent: "Claude Code", i1: "1.559.752 / 14,2600", i2: "172.873 / 12,0603", i3: "N/D (HTTP 429)", i4: "2.714 / 7,9065", state: "consulta fallida (D2)", cls: "b-fail" },
+          { agent: "OpenAI Codex", i1: "3.781.546 / 15,1456", i2: "349.819 / 12,7652", i3: "N/D (HTTP 429)", i4: "132 / 4,8903", state: "consulta fallida (D2)", cls: "b-fail" },
+          { agent: "GitHub Copilot", i1: "1.576.608 / 14,2708", i2: "347.259 / 12,7578", i3: "N/D (HTTP 429)", i4: "135 / 4,9127", state: "consulta fallida (D2)", cls: "b-fail" }
+        ],
+        scenarios: null
+      }
+    };
+
+    function render() {
+      const winKey = document.getElementById("windowSelect").value;
+      const scKey = document.getElementById("scenarioSelect").value;
+      const data = FIXTURES[winKey];
+      const alertEl = document.getElementById("statusAlert");
+
+      if (data.alert) {
+        alertEl.textContent = data.alert;
+        alertEl.classList.remove("hidden");
+      } else {
+        alertEl.classList.add("hidden");
+      }
+
+      document.getElementById("p1Body").innerHTML = data.indicators.map(r => `
+        <tr>
+          <td><strong>${r.agent}</strong></td>
+          <td class="num">${r.i1}</td>
+          <td class="num">${r.i2}</td>
+          <td class="num">${r.i3}</td>
+          <td class="num">${r.i4}</td>
+          <td><span class="badge ${r.cls}">${r.state}</span></td>
+        </tr>
+      `).join("");
+
+      const rankBody = document.getElementById("p1RankBody");
+      const subEl = document.getElementById("p1ScenarioSubtitle");
+      const p2El = document.getElementById("p2Matrices");
+
+      let activeSc = data.scenarios ? data.scenarios[scKey] : (winKey === "trends_down" && scKey === "no_google_trends" ? FIXTURES.frozen.scenarios.no_google_trends : null);
+
+      if (!activeSc) {
+        subEl.textContent = "Puntuación global 3D suspendida por reglas de cobertura y comparabilidad común.";
+        rankBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#991b1b;font-weight:600;">Comparación integrada de 3 agentes / 3 dimensiones no publicada para evitar imputación artificial de datos faltantes.</td></tr>`;
+        p2El.innerHTML = `<p style="color:#991b1b;font-weight:600;">Seleccione la instantánea congelada (o el escenario reducido Sin Google Trends ante falla de Trends) para inspeccionar la matriz ponderada V y los perfiles ideales A⁺ / A⁻.</p>`;
+        return;
+      }
+
+      subEl.textContent = activeSc.subtitle;
+      rankBody.innerHTML = activeSc.rows.map(r => `
+        <tr>
+          <td><strong>${r.rank}</strong></td>
+          <td><strong>${r.agent}</strong></td>
+          <td class="num">${r.dp}</td>
+          <td class="num">${r.dn}</td>
+          <td class="num"><strong>${r.c}</strong></td>
+          <td>${r.tie}</td>
+        </tr>
+      `).join("");
+
+      p2El.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Agente / Perfil</th>
+              <th class="num">v₁ (PRs ponderado)</th>
+              <th class="num">v₂ (Repos ponderado)</th>
+              <th class="num">v₃ (Trends ponderado)</th>
+              <th class="num">v₄ (HN ponderado)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${activeSc.rows.map(r => `
+              <tr>
+                <td><strong>${r.agent}</strong></td>
+                <td class="num">${r.v[0]}</td>
+                <td class="num">${r.v[1]}</td>
+                <td class="num">${r.v[2]}</td>
+                <td class="num">${r.v[3]}</td>
+              </tr>
+            `).join("")}
+            <tr style="background:#f0fdf4;">
+              <td><strong>Perfil Ideal Positivo (A⁺)</strong></td>
+              <td class="num">${activeSc.IDEAL_POS[0]}</td>
+              <td class="num">${activeSc.IDEAL_POS[1]}</td>
+              <td class="num">${activeSc.IDEAL_POS[2]}</td>
+              <td class="num">${activeSc.IDEAL_POS[3]}</td>
+            </tr>
+            <tr style="background:#fef2f2;">
+              <td><strong>Perfil Anti-Ideal (A⁻)</strong></td>
+              <td class="num">${activeSc.IDEAL_NEG[0]}</td>
+              <td class="num">${activeSc.IDEAL_NEG[1]}</td>
+              <td class="num">${activeSc.IDEAL_NEG[2]}</td>
+              <td class="num">${activeSc.IDEAL_NEG[3]}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    document.getElementById("windowSelect").addEventListener("change", render);
+    document.getElementById("scenarioSelect").addEventListener("change", render);
+    document.querySelectorAll("nav.tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["p1", "p2", "p3", "p4"].forEach(id => {
+          document.getElementById("tab-" + id).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+    render();
+  </script>
+</body>
+</html>
